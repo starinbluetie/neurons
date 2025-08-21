@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Neurological Learning Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            background-color: #0c1324; /* A darker, more clinical blue */
+        }
+        #info-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background-color: rgba(17, 24, 39, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: #d1d5db;
+            padding: 24px;
+            border-radius: 12px;
+            width: 380px;
+            border: 1px solid rgba(55, 65, 81, 0.5);
+            z-index: 10;
+            transition: all 0.3s ease-in-out;
+        }
+        #info-panel h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #f9fafb;
+            margin-bottom: 16px;
+            border-bottom: 1px solid rgba(55, 65, 81, 0.7);
+            padding-bottom: 8px;
+        }
+        #info-panel h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #e5e7eb;
+            margin-top: 16px;
+            margin-bottom: 8px;
+        }
+        #info-panel p, #info-panel ul {
+            font-size: 0.875rem;
+            line-height: 1.6;
+        }
+        #info-panel ul {
+            list-style-type: disc;
+            padding-left: 20px;
+        }
+        .trigger-button {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+            border: 1px solid transparent;
+        }
+        .trigger-button.active {
+            background-color: rgba(59, 130, 246, 0.2);
+            border-color: rgba(59, 130, 246, 0.5);
+        }
+        .trigger-button:hover {
+            background-color: rgba(55, 65, 81, 0.5);
+        }
+        .color-swatch {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            margin-right: 12px;
+            border: 2px solid #fff;
+        }
+        .trigger-label {
+            font-weight: 600;
+            color: #e5e7eb;
+        }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="container"></div>
+    <div id="info-panel">
+        <h1>Advanced Neurological Learning Tool</h1>
+        <div id="info-content">
+            <p>Select a neurological structure from the list to display it in the model and view detailed clinical information.</p>
+        </div>
+        <div id="buttons-container" class="mt-4"></div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { SimplexNoise } from 'three/addons/math/SimplexNoise.js';
+
+        let scene, camera, renderer, controls;
+        let brainMesh;
+        const triggers = {};
+        const pathways = [];
+        const activePulses = [];
+        const activatingNeurons = [];
+        const simplex = new SimplexNoise();
+
+        const neuroTriggersData = [
+            {
+                name: "Amygdala",
+                fullName: "Emotion & Threat Assessment Center (Amygdala)",
+                position: new THREE.Vector3(1.5, -0.5, 1.5),
+                color: 0xff4136, // Red
+                connections: ["Hippocampus", "Prefrontal Cortex"],
+                info: {
+                    functions: ["Processing of memory, decision-making, and emotional responses (including fear, anxiety, and aggression).", "Key role in threat detection and the formation of emotional memories."],
+                    disorders: ["Anxiety disorders, PTSD, depression, and autism spectrum disorder.", "Urbach-Wiethe disease (bilateral calcification) leads to an inability to experience fear."]
+                }
+            },
+            {
+                name: "Hippocampus",
+                fullName: "Memory Consolidation Hub (Hippocampus)",
+                position: new THREE.Vector3(-1.8, -0.8, 1.2),
+                color: 0x0074D9, // Blue
+                connections: ["Amygdala", "Prefrontal Cortex"],
+                info: {
+                    functions: ["Consolidation of short-term memory to long-term memory.", "Spatial memory and navigation."],
+                    disorders: ["Alzheimer's disease (one of the first regions to suffer damage), anterograde amnesia.", "Highly susceptible to damage from hypoxia."]
+                }
+            },
+            {
+                name: "Prefrontal Cortex",
+                fullName: "Executive Function Center (Prefrontal Cortex)",
+                position: new THREE.Vector3(0, 1, 3.5),
+                color: 0x2ECC40, // Green
+                connections: ["Amygdala", "Hippocampus", "Occipital Lobe"],
+                info: {
+                    functions: ["Orchestrating thoughts and actions in accordance with internal goals.", "Executive functions: planning, decision making, working memory, and moderating social behavior."],
+                    disorders: ["ADHD, schizophrenia, bipolar disorder.", "Damage can lead to disinhibition, personality changes, and impaired judgment (e.g., Phineas Gage)."]
+                }
+            },
+            {
+                name: "Occipital Lobe",
+                fullName: "Visual Processing Unit (Occipital Lobe)",
+                position: new THREE.Vector3(0, 0, -4),
+                color: 0xFFDC00, // Yellow
+                connections: ["Prefrontal Cortex"],
+                info: {
+                    functions: ["Primary visual cortex (V1) for processing visual information from the retina.", "Association areas for interpreting images, recognizing objects, and processing color/motion."],
+                    disorders: ["Cortical blindness, visual agnosia (inability to recognize objects), Anton-Babinski syndrome (denial of blindness)."]
+                }
+            }
+        ];
+
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 10;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('container').appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1.8);
+            directionalLight.position.set(5, 5, 5);
+            scene.add(directionalLight);
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 6;
+            controls.maxDistance = 20;
+
+            createBrain();
+            createTriggers();
+            createPathways();
+            setupUI();
+
+            window.addEventListener('resize', onWindowResize, false);
+            animate();
+        }
+
+        function createBrain() {
+            const geometry = new THREE.IcosahedronGeometry(4, 64);
+            const positionAttribute = geometry.getAttribute('position');
+            const vertex = new THREE.Vector3();
+            for (let i = 0; i < positionAttribute.count; i++) {
+                vertex.fromBufferAttribute(positionAttribute, i);
+                const noise = simplex.noise3d(vertex.x * 0.5, vertex.y * 0.5, vertex.z * 0.5);
+                vertex.multiplyScalar(1 + noise * 0.15);
+                const detailNoise = simplex.noise3d(vertex.x * 2.5, vertex.y * 2.5, vertex.z * 2.5);
+                vertex.multiplyScalar(1 + detailNoise * 0.05);
+                positionAttribute.setXYZ(i, vertex.x, vertex.y, vertex.z);
+            }
+            geometry.computeVertexNormals();
+            const material = new THREE.MeshStandardMaterial({
+                color: 0x9ca3af,
+                transparent: true,
+                opacity: 0.15,
+                roughness: 0.4,
+                metalness: 0.2,
+                side: THREE.DoubleSide
+            });
+            brainMesh = new THREE.Mesh(geometry, material);
+            scene.add(brainMesh);
+        }
+
+        function createTriggers() {
+            neuroTriggersData.forEach(data => {
+                const neuronGroup = new THREE.Group();
+                neuronGroup.name = data.name;
+                neuronGroup.position.copy(data.position);
+                const somaGeometry = new THREE.SphereGeometry(0.2, 32, 32);
+                const somaMaterial = new THREE.MeshStandardMaterial({
+                    color: data.color,
+                    emissive: data.color,
+                    emissiveIntensity: 1,
+                    roughness: 0.5,
+                });
+                const soma = new THREE.Mesh(somaGeometry, somaMaterial);
+                soma.name = 'soma';
+                neuronGroup.add(soma);
+                const dendriteMaterial = new THREE.LineBasicMaterial({ color: data.color, transparent: true, opacity: 0.8 });
+                for (let i = 0; i < 5; i++) {
+                    const points = [new THREE.Vector3(0,0,0), new THREE.Vector3((Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5)];
+                    const dendriteGeometry = new THREE.BufferGeometry().setFromPoints(points);
+                    const dendrite = new THREE.Line(dendriteGeometry, dendriteMaterial);
+                    neuronGroup.add(dendrite);
+                }
+                neuronGroup.visible = false;
+                scene.add(neuronGroup);
+                triggers[data.name] = neuronGroup;
+            });
+        }
+        
+        function createPathways() {
+            const material = new THREE.LineBasicMaterial({ color: 0x4b5563, transparent: true, opacity: 0.3 });
+            neuroTriggersData.forEach(startNode => {
+                if (startNode.connections) {
+                    startNode.connections.forEach(endNodeName => {
+                        const endNode = neuroTriggersData.find(n => n.name === endNodeName);
+                        if (endNode) {
+                            const startPos = startNode.position;
+                            const endPos = endNode.position;
+                            const v1 = startPos.clone();
+                            const v2 = endPos.clone();
+                            const mid = v1.clone().lerp(v2, 0.5).add(new THREE.Vector3().subVectors(v2, v1).normalize().cross(new THREE.Vector3(0,1,0)).multiplyScalar(startPos.distanceTo(endPos) * 0.2));
+                            const curve = new THREE.QuadraticBezierCurve3(v1, mid, v2);
+                            const points = curve.getPoints(50);
+                            const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                            const line = new THREE.Line(geometry, material);
+                            scene.add(line);
+                            pathways.push({ start: startNode.name, end: endNode.name, curve: curve, color: startNode.color });
+                        }
+                    });
+                }
+            });
+        }
+
+        function firePulse(path) {
+            const pulseGeometry = new THREE.SphereGeometry(0.08, 16, 16);
+            const pulseMaterial = new THREE.MeshStandardMaterial({ color: path.color, emissive: path.color, emissiveIntensity: 4 });
+            const pulse = new THREE.Mesh(pulseGeometry, pulseMaterial);
+            activePulses.push({ mesh: pulse, curve: path.curve, progress: 0, speed: 0.005 + Math.random() * 0.005, target: path.end });
+            scene.add(pulse);
+        }
+
+        function activateNeuron(neuronName) {
+            const neuron = triggers[neuronName];
+            if (neuron && !activatingNeurons.some(n => n.name === neuronName)) {
+                const soma = neuron.getObjectByName('soma');
+                activatingNeurons.push({ name: neuronName, soma: soma, progress: 0, duration: 0.5 });
+                
+                // Trigger next chain reaction
+                const relevantPathways = pathways.filter(p => p.start === neuronName);
+                relevantPathways.forEach(path => firePulse(path));
+            }
+        }
+
+        function updateInfoPanel(data) {
+            const container = document.getElementById('info-content');
+            if (data) {
+                container.innerHTML = `
+                    <h2>${data.fullName}</h2>
+                    <p><strong>Primary Functions:</strong></p>
+                    <ul>${data.info.functions.map(f => `<li>${f}</li>`).join('')}</ul>
+                    <p class="mt-2"><strong>Clinical Relevance / Associated Disorders:</strong></p>
+                    <ul>${data.info.disorders.map(d => `<li>${d}</li>`).join('')}</ul>
+                `;
+            } else {
+                container.innerHTML = `<p>Select a neurological structure from the list to display it in the model and view detailed clinical information.</p>`;
+            }
+        }
+
+        function setupUI() {
+            const container = document.getElementById('buttons-container');
+            neuroTriggersData.forEach(data => {
+                const button = document.createElement('div');
+                button.className = 'trigger-button';
+                const swatch = document.createElement('div');
+                swatch.className = 'color-swatch';
+                swatch.style.backgroundColor = `#${new THREE.Color(data.color).getHexString()}`;
+                const label = document.createElement('span');
+                label.className = 'trigger-label';
+                label.textContent = data.name;
+                button.appendChild(swatch);
+                button.appendChild(label);
+                button.addEventListener('click', () => {
+                    const triggerGroup = triggers[data.name];
+                    triggerGroup.visible = !triggerGroup.visible;
+                    button.classList.toggle('active');
+                    if (triggerGroup.visible) {
+                        const relevantPathways = pathways.filter(p => p.start === data.name);
+                        relevantPathways.forEach(path => firePulse(path));
+                        updateInfoPanel(data);
+                    } else {
+                        updateInfoPanel(null);
+                    }
+                });
+                container.appendChild(button);
+            });
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+            controls.update();
+            brainMesh.rotation.y += 0.0005;
+
+            for (let i = activePulses.length - 1; i >= 0; i--) {
+                const pulse = activePulses[i];
+                pulse.progress += pulse.speed;
+                if (pulse.progress >= 1) {
+                    activateNeuron(pulse.target);
+                    scene.remove(pulse.mesh);
+                    pulse.mesh.geometry.dispose();
+                    pulse.mesh.material.dispose();
+                    activePulses.splice(i, 1);
+                } else {
+                    pulse.curve.getPoint(pulse.progress, pulse.mesh.position);
+                }
+            }
+
+            for (let i = activatingNeurons.length - 1; i >= 0; i--) {
+                const neuron = activatingNeurons[i];
+                neuron.progress += delta / neuron.duration;
+                if (neuron.progress >= 1) {
+                    neuron.soma.material.emissiveIntensity = 1;
+                    activatingNeurons.splice(i, 1);
+                } else {
+                    const intensity = 1 + Math.sin(neuron.progress * Math.PI) * 4;
+                    neuron.soma.material.emissiveIntensity = intensity;
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        init();
+    </script>
+</body>
+</html>
